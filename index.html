@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>캐릭터 대사 GIF 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@400;700&family=Black+Han+Sans&family=Gaegu&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel-bg:#1b1d29;
+    --panel-line:#30334a;
+    --ink:#eef0fb;
+    --ink-dim:#9497b5;
+    --accent:#f2b45e;
+    --stage-bg:#101018;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Noto Sans KR', sans-serif;
+    background:#0c0d14;
+    color:var(--ink);
+  }
+  .app{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    min-height:100vh;
+  }
+  .panel{
+    background:var(--panel-bg);
+    border-right:1px solid var(--panel-line);
+    padding:20px 18px 40px;
+    overflow-y:auto;
+    max-height:100vh;
+  }
+  .panel h1{
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 4px;
+    letter-spacing:.02em;
+  }
+  .panel .sub{
+    font-size:11px;
+    color:var(--ink-dim);
+    margin:0 0 18px;
+  }
+  .group{
+    border-top:1px solid var(--panel-line);
+    padding:14px 0;
+  }
+  .group:first-of-type{border-top:none;padding-top:0;}
+  .group-title{
+    font-size:11px;
+    font-weight:700;
+    color:var(--accent);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    margin:0 0 10px;
+  }
+  .field{margin-bottom:8px;}
+  .field label{
+    display:block;
+    font-size:11px;
+    color:var(--ink-dim);
+    margin-bottom:4px;
+  }
+  .field input[type=text],
+  .field textarea,
+  .field select{
+    width:100%;
+    background:#252739;
+    border:1px solid var(--panel-line);
+    color:var(--ink);
+    border-radius:6px;
+    padding:7px 8px;
+    font-size:12px;
+    font-family:inherit;
+    resize:vertical;
+  }
+  .field textarea{min-height:44px;}
+  .upload{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:#252739;
+    border:1px dashed #454868;
+    border-radius:6px;
+    padding:8px;
+    font-size:11px;
+    color:var(--ink-dim);
+    cursor:pointer;
+    margin-bottom:8px;
+  }
+  .upload input{display:none;}
+  .upload .name{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .side-row{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .side-tag{
+    font-size:10px;
+    font-weight:700;
+    padding:2px 6px;
+    border-radius:4px;
+    display:inline-block;
+    margin-bottom:6px;
+  }
+  .tag-a{background:#3a2f57; color:#c9b6ff;}
+  .tag-b{background:#573136; color:#ffb3bb;}
+  .style-row{display:flex; gap:6px; align-items:center;}
+  .style-row input[type=color]{
+    width:34px; height:28px; padding:0; border:1px solid var(--panel-line);
+    border-radius:6px; background:none;
+  }
+  .style-row input[type=range]{flex:1;}
+  .range-val{font-size:10px; color:var(--ink-dim); width:26px; text-align:right;}
+  .info-row{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .stat-row{
+    display:grid;
+    grid-template-columns:44px 1fr 30px;
+    align-items:center;
+    gap:6px;
+    margin-bottom:6px;
+  }
+  .stat-row label{font-size:10px; color:var(--ink-dim); margin:0;}
+  .stat-row input[type=range]{width:100%;}
+  .stat-val{font-size:10px; color:var(--ink-dim); text-align:right;}
+  .stat-color-row{
+    display:flex; align-items:center; gap:8px; margin-top:8px;
+  }
+  .stat-color-row span{font-size:11px; color:var(--ink-dim);}
+  button.primary{
+    width:100%;
+    background:var(--accent);
+    color:#231605;
+    border:none;
+    font-weight:700;
+    font-size:13px;
+    padding:12px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  button.secondary{
+    width:100%;
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--panel-line);
+    font-size:12px;
+    padding:9px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  button:disabled{opacity:.5; cursor:not-allowed;}
+  .stage-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+    background:
+      radial-gradient(circle at 30% 20%, #191a26 0%, var(--stage-bg) 70%);
+  }
+  .stage-inner{width:100%; max-width:960px;}
+  canvas{
+    width:100%;
+    height:auto;
+    aspect-ratio:16/9;
+    display:block;
+    background:#000;
+    border-radius:10px;
+    border:1px solid #26283a;
+  }
+  .status{
+    font-size:11px;
+    color:var(--ink-dim);
+    text-align:center;
+    margin-top:10px;
+    min-height:14px;
+  }
+
+  @media (max-width: 860px){
+    body{ -webkit-text-size-adjust:100%; }
+    .app{
+      display:flex;
+      flex-direction:column;
+      min-height:auto;
+    }
+    .stage-wrap{
+      order:1;
+      padding:14px 12px 6px;
+    }
+    .panel{
+      order:2;
+      max-height:none;
+      border-right:none;
+      border-top:1px solid var(--panel-line);
+      padding:16px 14px 32px;
+    }
+    .side-row{grid-template-columns:1fr; gap:14px;}
+    button.primary, button.secondary{ padding:14px; font-size:14px; }
+    .field input[type=text], .field textarea, .field select{ font-size:16px; padding:9px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h1>대사 카드 GIF 메이커</h1>
+    <p class="sub">이미지와 텍스트를 채우면 우측 화면에서 확인할 수 있어요.</p>
+
+    <div class="group">
+      <p class="group-title">이미지</p>
+      <label class="upload" id="up-bg">
+        <span>배경</span><span class="name" id="up-bg-name">파일 선택 안 됨</span>
+        <input type="file" accept="image/*" data-target="bg">
+      </label>
+
+      <div class="field" style="display:flex; gap:14px; align-items:center; margin:2px 0 10px;">
+        <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-dim); cursor:pointer;">
+          <input type="radio" name="standing-mode" value="split" id="mode-split" checked> 개별 (A/B 스탠딩)
+        </label>
+        <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-dim); cursor:pointer;">
+          <input type="radio" name="standing-mode" value="combo" id="mode-combo"> 통합 이미지 (투샷)
+        </label>
+      </div>
+
+      <div id="standing-split">
+        <label class="upload" id="up-a">
+          <span>A 스탠딩</span><span class="name" id="up-a-name">파일 선택 안 됨</span>
+          <input type="file" accept="image/*" data-target="a">
+        </label>
+        <label class="upload" id="up-b">
+          <span>B 스탠딩</span><span class="name" id="up-b-name">파일 선택 안 됨</span>
+          <input type="file" accept="image/*" data-target="b">
+        </label>
+      </div>
+      <div id="standing-combo" style="display:none;">
+        <label class="upload" id="up-combo">
+          <span>통합 이미지</span><span class="name" id="up-combo-name">파일 선택 안 됨</span>
+          <input type="file" accept="image/*" data-target="combo">
+        </label>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-title">대사 내용</p>
+      <div class="side-row">
+        <div>
+          <span class="side-tag tag-a">A 캐릭터</span>
+          <div class="field"><input type="text" id="a-name" placeholder="이름" maxlength="12"></div>
+          <div class="field"><textarea id="a-line" placeholder="한 마디" maxlength="40" rows="1"></textarea></div>
+          <div class="field"><textarea id="a-narr" placeholder="서사"></textarea></div>
+          <div class="field info-row">
+            <input type="text" id="a-age" placeholder="Age" maxlength="10">
+            <input type="text" id="a-sex" placeholder="Sex" maxlength="10">
+          </div>
+          <p class="group-title" style="margin-top:10px;">Status</p>
+          <div id="stat-rows-a"></div>
+          <div class="stat-color-row">
+            <span>표시 색상</span>
+            <input type="color" id="stat-color-a" value="#8f7cff">
+          </div>
+        </div>
+        <div>
+          <span class="side-tag tag-b">B 캐릭터</span>
+          <div class="field"><input type="text" id="b-name" placeholder="이름" maxlength="12"></div>
+          <div class="field"><textarea id="b-line" placeholder="한 마디" maxlength="40" rows="1"></textarea></div>
+          <div class="field"><textarea id="b-narr" placeholder="서사"></textarea></div>
+          <div class="field info-row">
+            <input type="text" id="b-age" placeholder="Age" maxlength="10">
+            <input type="text" id="b-sex" placeholder="Sex" maxlength="10">
+          </div>
+          <p class="group-title" style="margin-top:10px;">Status</p>
+          <div id="stat-rows-b"></div>
+          <div class="stat-color-row">
+            <span>표시 색상</span>
+            <input type="color" id="stat-color-b" value="#ff8fa3">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="group-title">글자 스타일</p>
+      <div class="field">
+        <label>폰트</label>
+        <select id="font-select">
+          <option value="'Noto Sans KR', sans-serif">노토 산스 (기본)</option>
+          <option value="'Nanum Myeongjo', serif">나눔 명조</option>
+          <option value="'Black Han Sans', sans-serif">블랙 한 산스</option>
+          <option value="'Gaegu', cursive">개구체 (손글씨)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>기준 글자 크기 (이름 기준, 한마디·서사는 자동 축소)</label>
+        <div class="style-row">
+          <input type="range" id="size-range" min="20" max="44" value="30">
+          <span class="range-val" id="size-val">30</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>글자 색상</label>
+        <div class="style-row">
+          <span style="font-size:10px; color:var(--ink-dim);">A</span>
+          <input type="color" id="color-a" value="#f4e9ff">
+          <span style="font-size:10px; color:var(--ink-dim);">B</span>
+          <input type="color" id="color-b" value="#ffeef1">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <button class="secondary" id="btn-preview">▶ 애니메이션 미리보기</button>
+      <button class="primary" id="btn-gif">GIF로 저장</button>
+      <button class="primary" id="btn-mp4">MP4로 저장</button>
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="stage-inner">
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('stage');
+let ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+function withCtx(target, fn){
+  const backup = ctx;
+  ctx = target;
+  try { fn(); } finally { ctx = backup; }
+}
+
+const STAT_LABELS = ['힘','민첩','지능','체력','매력','행운'];
+const STAT_KEYS = ['str','agi','int','vit','cha','luk'];
+
+const state = {
+  bg: null, aImg: null, bImg: null, comboImg: null,
+  standingMode: 'split', // 'split' (A/B 개별) | 'combo' (통합 투샷 이미지 하나)
+  aName:'', bName:'', aLine:'', bLine:'', aNarr:'', bNarr:'',
+  aAge:'', bAge:'', aSex:'', bSex:'',
+  font:"'Noto Sans KR', sans-serif",
+  size:30,
+  colorA:'#f4e9ff', colorB:'#ffeef1',
+  aStats:{str:50, agi:50, int:50, vit:50, cha:50, luk:50},
+  bStats:{str:50, agi:50, int:50, vit:50, cha:50, luk:50},
+  statColorA:'#8f7cff', statColorB:'#ff8fa3'
+};
+
+function bindText(id, key){
+  document.getElementById(id).addEventListener('input', e=>{
+    state[key] = e.target.value;
+    renderIdle();
+  });
+}
+bindText('a-name','aName'); bindText('a-line','aLine'); bindText('a-narr','aNarr');
+bindText('b-name','bName'); bindText('b-line','bLine'); bindText('b-narr','bNarr');
+bindText('a-age','aAge'); bindText('a-sex','aSex');
+bindText('b-age','bAge'); bindText('b-sex','bSex');
+
+function buildStatRows(containerId, statsKey){
+  const container = document.getElementById(containerId);
+  STAT_KEYS.forEach((key, i)=>{
+    const row = document.createElement('div');
+    row.className = 'stat-row';
+    const uid = containerId + '-' + key;
+    row.innerHTML = `
+      <label for="${uid}">${STAT_LABELS[i]}</label>
+      <input type="range" id="${uid}" min="0" max="100" value="${state[statsKey][key]}">
+      <span class="stat-val" id="${uid}-val">${state[statsKey][key]}</span>
+    `;
+    container.appendChild(row);
+    row.querySelector('input[type=range]').addEventListener('input', e=>{
+      const v = parseInt(e.target.value, 10);
+      state[statsKey][key] = v;
+      document.getElementById(uid+'-val').textContent = v;
+      renderIdle();
+    });
+  });
+}
+buildStatRows('stat-rows-a', 'aStats');
+buildStatRows('stat-rows-b', 'bStats');
+
+document.getElementById('stat-color-a').addEventListener('input', e=>{ state.statColorA=e.target.value; renderIdle(); });
+document.getElementById('stat-color-b').addEventListener('input', e=>{ state.statColorB=e.target.value; renderIdle(); });
+
+document.getElementById('font-select').addEventListener('change', e=>{
+  state.font = e.target.value;
+  const [f] = e.target.options[e.target.selectedIndex].text.split(' ');
+  document.fonts.load(`16px ${e.target.value}`).then(renderIdle);
+});
+document.getElementById('size-range').addEventListener('input', e=>{
+  state.size = parseInt(e.target.value,10);
+  document.getElementById('size-val').textContent = state.size;
+  renderIdle();
+});
+document.getElementById('color-a').addEventListener('input', e=>{ state.colorA=e.target.value; renderIdle(); });
+document.getElementById('color-b').addEventListener('input', e=>{ state.colorB=e.target.value; renderIdle(); });
+
+function loadImageFile(file, cb){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>cb(img);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.querySelectorAll('.upload input[type=file]').forEach(inp=>{
+  inp.addEventListener('change', e=>{
+    const target = e.target.dataset.target;
+    const file = e.target.files[0];
+    if(!file) return;
+    document.getElementById(`up-${target}-name`).textContent = file.name;
+    loadImageFile(file, img=>{
+      if(target==='bg') state.bg = img;
+      if(target==='a') state.aImg = img;
+      if(target==='b') state.bImg = img;
+      if(target==='combo') state.comboImg = img;
+      renderIdle();
+    });
+  });
+});
+
+document.querySelectorAll('input[name="standing-mode"]').forEach(radio=>{
+  radio.addEventListener('change', e=>{
+    if(!e.target.checked) return;
+    state.standingMode = e.target.value;
+    document.getElementById('standing-split').style.display = state.standingMode==='split' ? '' : 'none';
+    document.getElementById('standing-combo').style.display = state.standingMode==='combo' ? '' : 'none';
+    renderIdle();
+  });
+});
+
+function wrapLines(text, maxWidth, font){
+  ctx.font = font;
+  // Respect manual line breaks (Enter) first, then wrap each resulting
+  // paragraph character-by-character (not just on spaces) so long unbroken
+  // runs of text — common in Korean without spacing — can never overflow
+  // past maxWidth and overlap the standing artwork.
+  const paragraphs = (text || '').split('\n');
+  const lines = [];
+  paragraphs.forEach(paragraph=>{
+    const chars = Array.from(paragraph);
+    let cur = '';
+    for(const ch of chars){
+      const test = cur + ch;
+      if(ctx.measureText(test).width > maxWidth && cur){
+        lines.push(cur);
+        cur = ch;
+      } else {
+        cur = test;
+      }
+    }
+    lines.push(cur); // keep even if empty, so a blank line (double Enter) still shows as a gap
+  });
+  return lines;
+}
+
+function drawBackground(){
+  ctx.fillStyle = '#15151f';
+  ctx.fillRect(0,0,W,H);
+  if(state.bg){
+    const img = state.bg;
+    const scale = Math.max(W/img.width, H/img.height);
+    const sw = W/scale, sh = H/scale;
+    const sx = (img.width-sw)/2, sy = (img.height-sh)/2;
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  } else {
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#20222f');
+    grad.addColorStop(1,'#0d0e15');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,W,H);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(0,0,W,H);
+}
+
+const STANDING_BOX_W_RATIO = 0.38;
+const STANDING_GAP_RATIO = 0.002;
+
+function standingGeometry(img, side){
+  const boxW = W*STANDING_BOX_W_RATIO, boxH = H*1.0;
+  let dw = boxW, dh = boxH;
+  if(img){
+    const ar = img.width/img.height;
+    if(boxW/boxH > ar){ dw = boxH*ar; dh = boxH; } else { dh = boxW/ar; dw = boxW; }
+  }
+  const centerGap = W*STANDING_GAP_RATIO;
+  const x = side==='a' ? (W/2 - centerGap - dw) : (W/2 + centerGap);
+  return {x, dw, dh};
+}
+
+function drawStanding(img, side, ease){
+  const {x, dw, dh} = standingGeometry(img, side);
+  const restY = H - dh;
+  const startY = H;
+  const y = startY + (restY-startY)*ease;
+  if(img){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, ease*1.3));
+    ctx.drawImage(img, x, y, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = side==='a' ? '#4a3d70' : '#703d47';
+    ctx.fillRect(x, y, dw, dh);
+    ctx.restore();
+  }
+}
+
+// Combined "two-shot" mode: one single image centered in the same overall
+// footprint the two side-by-side standees would otherwise occupy, so the
+// name/line/narrative text columns don't need to change layout at all.
+function comboGeometry(img){
+  const boxW = W*(STANDING_BOX_W_RATIO*2 + STANDING_GAP_RATIO*2);
+  const boxH = H*1.0;
+  let dw = boxW, dh = boxH;
+  if(img){
+    const ar = img.width/img.height;
+    if(boxW/boxH > ar){ dw = boxH*ar; dh = boxH; } else { dh = boxW/ar; dw = boxW; }
+  }
+  const x = W/2 - dw/2;
+  return {x, dw, dh};
+}
+
+function drawCombo(img, ease){
+  const {x, dw, dh} = comboGeometry(img);
+  const restY = H - dh;
+  const startY = H;
+  const y = startY + (restY-startY)*ease;
+  if(img){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, ease*1.3));
+    ctx.drawImage(img, x, y, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#3d4a70';
+    ctx.fillRect(x, y, dw, dh);
+    ctx.restore();
+  }
+}
+
+function typedLen(fullLen, elapsed, interval){
+  if(elapsed<=0) return 0;
+  return Math.min(fullLen, Math.floor(elapsed/interval));
+}
+
+// Shared text width for both sides — based on the fixed standing box size,
+// not each image's actual fitted width, so A and B always wrap at the same
+// character count regardless of the two images' aspect ratios.
+function sharedTextMaxWidth(){
+  const marginX = W*0.035;
+  const padding = W*0.035;
+  const boxW = W*STANDING_BOX_W_RATIO;
+  const centerGap = W*STANDING_GAP_RATIO;
+  const standingOuterEdge = W/2 - centerGap - boxW;
+  return Math.max(standingOuterEdge - marginX - padding, W*0.16);
+}
+
+function drawTextBlock(side, tName, tLine, tNarr, tAgeSex, tStatus, interval){
+  const name = side==='a'?state.aName:state.bName;
+  const line = side==='a'?state.aLine:state.bLine;
+  const narr = side==='a'?state.aNarr:state.bNarr;
+  const color = side==='a'?state.colorA:state.colorB;
+  const align = side==='a'?'left':'right';
+  const marginX = W*0.035;
+  const maxWidth = sharedTextMaxWidth();
+  const x = side==='a' ? marginX : W - marginX;
+  let y = H*0.12;
+
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
+  ctx.shadowColor = 'rgba(0,0,0,0.7)';
+  ctx.shadowBlur = 6;
+
+  const nameSize = state.size;
+  const lineSize = Math.round(state.size*0.74);
+  const narrSize = Math.round(state.size*0.52);
+
+  const nameShown = name.slice(0, typedLen(name.length, tName, interval));
+  if(nameShown){
+    ctx.font = `700 ${nameSize}px ${state.font}`;
+    ctx.fillStyle = color;
+    const wrapped = wrapLines(nameShown, maxWidth, `700 ${nameSize}px ${state.font}`);
+    wrapped.forEach(l=>{
+      ctx.fillText(l, x, y);
+      y += nameSize*1.25;
+    });
+    y += nameSize*0.35;
+  }
+
+  const lineFullLen = typedLen(line.length, tLine, interval);
+  const lineShown = line.slice(0, lineFullLen);
+  if(lineShown){
+    const closingQuote = lineFullLen>=line.length ? '"' : '';
+    const quoted = '"'+lineShown+closingQuote;
+    ctx.font = `600 ${lineSize}px ${state.font}`;
+    ctx.fillStyle = color;
+    const wrapped = wrapLines(quoted, maxWidth, `600 ${lineSize}px ${state.font}`);
+    wrapped.forEach(l=>{
+      ctx.fillText(l, x, y);
+      y += lineSize*1.3;
+    });
+    y += lineSize*0.35;
+  }
+
+  const narrFull = narr;
+  const narrShownLen = typedLen(narrFull.length, tNarr, interval);
+  const narrShown = narrFull.slice(0, narrShownLen);
+  if(narrShown){
+    ctx.font = `400 ${narrSize}px ${state.font}`;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    const wrapped = wrapLines(narrShown, maxWidth, `400 ${narrSize}px ${state.font}`);
+    wrapped.forEach(l=>{
+      ctx.fillText(l, x, y);
+      y += narrSize*1.35;
+    });
+  }
+
+  // Age / Sex — types in the same way as name/line/narrative, right after
+  // the narrative finishes.
+  const infoSize = Math.round(state.size*0.4);
+  const ageSexText = ageSexString(side);
+  const ageSexShownLen = typedLen(ageSexText.length, tAgeSex, interval);
+  const ageSexShown = ageSexText.slice(0, ageSexShownLen);
+  if(ageSexShown){
+    y += narrSize*1.1;
+    ctx.font = `700 ${infoSize}px ${state.font}`;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    const wrapped = wrapLines(ageSexShown, maxWidth, `700 ${infoSize}px ${state.font}`);
+    wrapped.forEach(l=>{
+      ctx.fillText(l, x, y);
+      y += infoSize*1.4;
+    });
+  }
+
+  // STATUS — label appears first, then this side's own stat hexagon rises
+  // smoothly into place directly beneath the label (not typed, not abrupt).
+  if(tStatus > 0){
+    const statusLabelSize = Math.round(state.size*0.42);
+    y += narrSize*1.6;
+    const statusEase = easeOutCubic(Math.max(0, Math.min(1, tStatus/STATUS_SLIDE_DUR)));
+
+    ctx.save();
+    ctx.globalAlpha = statusEase;
+    ctx.font = `700 ${statusLabelSize}px ${state.font}`;
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText('STATUS', x, y);
+    ctx.restore();
+
+    const hexTopY = y + statusLabelSize*2.1;
+    const hexR = Math.max(44, Math.min(maxWidth*0.34, H*0.1));
+    const hexCx = side==='a' ? x + hexR*0.95 : x - hexR*0.95;
+    const restCy = hexTopY + hexR*1.32; // leaves room for the top stat label ('힘') above the hexagon vertex
+    const slideOffset = (1-statusEase) * hexR*1.4;
+    const hexCy = restCy + slideOffset;
+    const stats = side==='a' ? state.aStats : state.bStats;
+    const hexColor = side==='a' ? state.statColorA : state.statColorB;
+
+    ctx.save();
+    ctx.globalAlpha = statusEase;
+    drawSideHexagon(hexCx, hexCy, hexR, stats, hexColor);
+    ctx.restore();
+  }
+  ctx.shadowBlur = 0;
+}
+
+function ageSexString(side){
+  const age = side==='a'?state.aAge:state.bAge;
+  const sex = side==='a'?state.aSex:state.bSex;
+  const parts = [];
+  if(age) parts.push(`Age ${age}`);
+  if(sex) parts.push(`Sex ${sex}`);
+  return parts.join('   ·   ');
+}
+
+function hexPoint(cx, cy, r, i){
+  const angle = -Math.PI/2 + i*(Math.PI/3);
+  return { x: cx + r*Math.cos(angle), y: cy + r*Math.sin(angle) };
+}
+
+function hexToRgba(hex, alpha){
+  const h = hex.replace('#','');
+  const r = parseInt(h.substring(0,2),16);
+  const g = parseInt(h.substring(2,4),16);
+  const b = parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function drawSideHexagon(cx, cy, R, stats, color){
+  ctx.save();
+  ctx.shadowBlur = 0;
+
+  // grid rings
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75, 1].forEach(f=>{
+    ctx.beginPath();
+    for(let i=0;i<6;i++){
+      const p = hexPoint(cx, cy, R*f, i);
+      if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  });
+  // spokes + labels
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.font = `600 ${Math.round(H*0.014)}px ${state.font}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for(let i=0;i<6;i++){
+    const p = hexPoint(cx, cy, R, i);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    const lp = hexPoint(cx, cy, R*1.22, i);
+    ctx.fillText(STAT_LABELS[i], lp.x, lp.y);
+  }
+
+  // this side's stat values, filled in semi-transparently over the hexagon
+  ctx.beginPath();
+  STAT_KEYS.forEach((key, i)=>{
+    const v = Math.max(0, Math.min(100, stats[key]||0));
+    const p = hexPoint(cx, cy, R*(v/100), i);
+    if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = hexToRgba(color, 0.38);
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(color, 0.9);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function easeOutCubic(p){ return 1-Math.pow(1-p,3); }
+
+const SLIDE_DUR = 650;
+const GAP = 140;
+const STATUS_SLIDE_DUR = 420;
+
+function computeTiming(){
+  const aTotal = state.aName.length + state.aLine.length + state.aNarr.length + ageSexString('a').length;
+  const bTotal = state.bName.length + state.bLine.length + state.bNarr.length + ageSexString('b').length;
+  const maxTotal = Math.max(aTotal, bTotal, 1);
+  const budget = 3400; // typing budget within ~3-4s total
+  let interval = budget/maxTotal;
+  interval = Math.max(14, Math.min(38, interval));
+  return {interval};
+}
+
+function drawFrame(t){
+  const slideEase = easeOutCubic(Math.max(0, Math.min(1, t/SLIDE_DUR)));
+  drawBackground();
+  if(state.standingMode === 'combo'){
+    drawCombo(state.comboImg, slideEase);
+  }else{
+    drawStanding(state.aImg, 'a', slideEase);
+    drawStanding(state.bImg, 'b', slideEase);
+  }
+
+  const {interval} = computeTiming();
+  const textStart = SLIDE_DUR + 100;
+
+  function sideTiming(name, line, narr, ageSexText){
+    const tName = t - textStart;
+    const tLineStart = name.length*interval + GAP;
+    const tLine = t - textStart - tLineStart;
+    const tNarrStart = tLineStart + line.length*interval + GAP;
+    const tNarr = t - textStart - tNarrStart;
+    const tAgeSexStart = tNarrStart + narr.length*interval + GAP;
+    const tAgeSex = t - textStart - tAgeSexStart;
+    const tStatusStart = tAgeSexStart + ageSexText.length*interval + GAP;
+    const tStatus = t - textStart - tStatusStart;
+    return {tName, tLine, tNarr, tAgeSex, tStatus};
+  }
+  const ta = sideTiming(state.aName, state.aLine, state.aNarr, ageSexString('a'));
+  const tb = sideTiming(state.bName, state.bLine, state.bNarr, ageSexString('b'));
+  drawTextBlock('a', ta.tName, ta.tLine, ta.tNarr, ta.tAgeSex, ta.tStatus, interval);
+  drawTextBlock('b', tb.tName, tb.tLine, tb.tNarr, tb.tAgeSex, tb.tStatus, interval);
+}
+
+function totalDuration(){
+  const {interval} = computeTiming();
+  const aTotal = state.aName.length + state.aLine.length + state.aNarr.length + ageSexString('a').length + 3*(1);
+  const bTotal = state.bName.length + state.bLine.length + state.bNarr.length + ageSexString('b').length + 3*(1);
+  const maxTotal = Math.max(aTotal, bTotal);
+  return SLIDE_DUR + 100 + maxTotal*interval + GAP*3 + STATUS_SLIDE_DUR + 400;
+}
+
+function renderIdle(){
+  drawFrame(totalDuration()+300);
+}
+renderIdle();
+
+let playing = false;
+function playPreview(){
+  if(playing) return;
+  playing = true;
+  const dur = totalDuration();
+  const start = performance.now();
+  function step(now){
+    const t = now - start;
+    drawFrame(Math.min(t, dur));
+    if(t < dur){
+      requestAnimationFrame(step);
+    } else {
+      playing = false;
+    }
+  }
+  requestAnimationFrame(step);
+}
+document.getElementById('btn-preview').addEventListener('click', playPreview);
+
+const statusEl = document.getElementById('status');
+
+const GIFENC_SOURCES = [
+  'https://esm.sh/gifenc@1.0.3',
+  'https://cdn.jsdelivr.net/npm/gifenc/+esm',
+  'https://esm.sh/gifenc'
+];
+let gifencModulePromise = null;
+function loadGifenc(){
+  if(!gifencModulePromise){
+    gifencModulePromise = (async ()=>{
+      let lastErr;
+      for(const url of GIFENC_SOURCES){
+        try{
+          const mod = await import(/* webpackIgnore: true */ url);
+          if(mod && typeof mod.GIFEncoder === 'function'){
+            return mod;
+          }
+          lastErr = new Error(url + ' loaded but GIFEncoder export missing');
+        }catch(err){
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('gifenc를 불러올 수 없습니다');
+    })().catch(err=>{ gifencModulePromise = null; throw err; });
+  }
+  return gifencModulePromise;
+}
+
+function isMobileDevice(){
+  if(navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean'){
+    return navigator.userAgentData.mobile;
+  }
+  return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+async function saveBlob(blob, filename){
+  // Mobile browsers often can't reliably use a[download] on blob URLs,
+  // so prefer the share sheet (Save to Photos / Files) there. On desktop/PC,
+  // always do a direct download — some desktop browsers "support" share()
+  // but only open a picker (Mail, AirDrop, etc.) instead of saving a file.
+  if(isMobileDevice() && navigator.canShare && navigator.share){
+    try{
+      const file = new File([blob], filename, {type: blob.type || 'image/gif'});
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file], title: filename});
+        return;
+      }
+    }catch(e){
+      // user cancelled the share sheet or it failed — fall back to direct download
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 30000);
+}
+
+document.getElementById('btn-gif').addEventListener('click', async ()=>{
+  const btn = document.getElementById('btn-gif');
+  btn.disabled = true;
+  statusEl.textContent = 'GIF 준비 중...';
+
+  let mod;
+  try{
+    mod = await loadGifenc();
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = 'GIF 생성기를 불러오지 못했어요 (' + (err && err.message ? err.message : err) + '). 인터넷 연결을 확인하고 다시 시도해주세요.';
+    btn.disabled = false;
+    return;
+  }
+  const { GIFEncoder, quantize, applyPalette } = mod;
+
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const offCtx = off.getContext('2d');
+
+  const dur = totalDuration();
+
+  // 8x8 Bayer matrix, used for ordered dithering before palette-matching —
+  // gifenc doesn't dither on its own, which otherwise shows up as visible
+  // color banding across gradients (backgrounds, shading, the hexagon glow).
+  const BAYER8 = [
+    [0,32,8,40,2,34,10,42],[48,16,56,24,50,18,58,26],
+    [12,44,4,36,14,46,6,38],[60,28,52,20,62,30,54,22],
+    [3,35,11,43,1,33,9,41],[51,19,59,27,49,17,57,25],
+    [15,47,7,39,13,45,5,37],[63,31,55,23,61,29,53,21]
+  ];
+  function ditherBuffer(data, width, height, strength){
+    const out = new Uint8ClampedArray(data.length);
+    for(let y=0;y<height;y++){
+      const row = BAYER8[y & 7];
+      for(let x=0;x<width;x++){
+        const i = (y*width+x)*4;
+        const bias = (row[x & 7]/64 - 0.5) * strength;
+        out[i] = data[i]+bias;
+        out[i+1] = data[i+1]+bias;
+        out[i+2] = data[i+2]+bias;
+        out[i+3] = data[i+3];
+      }
+    }
+    return out;
+  }
+
+  // Renders the whole animation at FULL resolution and the requested frame
+  // rate, and returns the encoded GIF blob. Quality and smoothness are
+  // always maxed out — file size is not a constraint here.
+  async function buildGif(frameDelay, onProgress){
+    const ew = W, eh = H;
+    let t = 0;
+    const frameTimes = [];
+    while(t <= dur){ frameTimes.push(t); t += frameDelay; }
+    for(let i=0;i<4;i++) frameTimes.push(dur); // hold briefly on the finished frame
+
+    const renderFull = (time)=>{
+      withCtx(offCtx, ()=> drawFrame(time));
+      return offCtx.getImageData(0,0,ew,eh).data;
+    };
+
+    // Build one shared palette by sampling colors across the whole
+    // animation (not just the final frame), so mid-transition blends
+    // (fading/sliding elements) are represented too.
+    const sampleCount = 6;
+    const samples = [];
+    for(let i=0;i<sampleCount;i++){
+      samples.push(renderFull((dur*i)/(sampleCount-1)));
+    }
+    const totalLen = samples.reduce((s,a)=>s+a.length,0);
+    const paletteSource = new Uint8ClampedArray(totalLen);
+    let off2 = 0;
+    samples.forEach(s=>{ paletteSource.set(s, off2); off2 += s.length; });
+    const palette = quantize(paletteSource, 256);
+
+    const gif = GIFEncoder();
+    for(let i=0;i<frameTimes.length;i++){
+      const data = renderFull(frameTimes[i]);
+      const dithered = ditherBuffer(data, ew, eh, 24);
+      const index = applyPalette(dithered, palette);
+      gif.writeFrame(index, ew, eh, { palette, delay: frameDelay });
+
+      if(i % 3 === 0){
+        onProgress(Math.round((i/frameTimes.length)*100));
+        await new Promise(r=>setTimeout(r, 0)); // yield so the UI stays responsive
+      }
+    }
+    gif.finish();
+    return new Blob([gif.bytes()], { type:'image/gif' });
+  }
+
+  try{
+    const frameDelay = 33; // ~30fps — smoothest practical GIF frame rate
+    statusEl.textContent = 'GIF 생성 중... 0%';
+    const blob = await buildGif(frameDelay, pct=>{
+      statusEl.textContent = `GIF 생성 중... ${pct}%`;
+    });
+
+    const mb = (blob.size/(1024*1024)).toFixed(1);
+    await saveBlob(blob, 'character_card.gif');
+    statusEl.textContent = `GIF 저장 완료! (약 ${mb}MB)`;
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = 'GIF 생성 중 문제가 발생했어요 (' + (err && err.message ? err.message : err) + ').';
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('btn-mp4').addEventListener('click', async ()=>{
+  const btn = document.getElementById('btn-mp4');
+  btn.disabled = true;
+
+  if(typeof MediaRecorder === 'undefined'){
+    statusEl.textContent = '이 브라우저는 동영상 녹화(MediaRecorder)를 지원하지 않아요.';
+    btn.disabled = false;
+    return;
+  }
+
+  // Record straight from a real canvas at full resolution and full frame
+  // rate — this is a genuine video capture, not a re-encode, so quality and
+  // smoothness are exactly what's drawn, at whatever bitrate we ask for.
+  const rec = document.createElement('canvas');
+  rec.width = W; rec.height = H;
+  rec.style.position = 'fixed';
+  rec.style.left = '-99999px';
+  rec.style.top = '0';
+  document.body.appendChild(rec);
+  const recCtx = rec.getContext('2d');
+
+  const mimeCandidates = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=h264',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ];
+  const mimeType = mimeCandidates.find(m=> MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+
+  if(!mimeType){
+    statusEl.textContent = '이 브라우저에서는 지원되는 동영상 형식을 찾지 못했어요.';
+    document.body.removeChild(rec);
+    btn.disabled = false;
+    return;
+  }
+
+  try{
+    const fps = 30;
+    const frameMs = 1000/fps;
+
+    // Manual capture mode (captureStream(0) + track.requestFrame()): we push
+    // exactly one video frame per drawFrame() call, at a fixed, evenly-spaced
+    // interval. Letting the browser sample the canvas on its own timer (the
+    // previous approach) raced against our drawing and caused dropped /
+    // duplicated frames — that's what showed up as jerky motion and a video
+    // that ended before the animation actually finished.
+    let manualMode = true;
+    let stream = rec.captureStream(0);
+    let track = stream.getVideoTracks()[0];
+    if(!track || typeof track.requestFrame !== 'function'){
+      // Fallback for browsers without manual frame requests.
+      manualMode = false;
+      stream = rec.captureStream(fps);
+    }
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 10_000_000 });
+    const chunks = [];
+    recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(resolve=>{ recorder.onstop = resolve; });
+
+    const dur = totalDuration();
+    const holdMs = 700; // hold on the finished frame at the end, so it isn't clipped
+    const totalSteps = Math.ceil((dur + holdMs) / frameMs);
+    const sleep = ms => new Promise(r=>setTimeout(r, ms));
+
+    statusEl.textContent = '동영상 녹화 중... 0%';
+    recorder.start();
+
+    for(let i=0;i<=totalSteps;i++){
+      const simTime = Math.min(i*frameMs, dur);
+      withCtx(recCtx, ()=> drawFrame(simTime));
+      if(manualMode) track.requestFrame();
+      statusEl.textContent = `동영상 녹화 중... ${Math.round((simTime/dur)*100)}%`;
+      await sleep(frameMs);
+    }
+
+    // Force a final flush before stopping so the last frames aren't lost.
+    if(typeof recorder.requestData === 'function'){
+      try{ recorder.requestData(); }catch(e){}
+    }
+    await sleep(250);
+    recorder.stop();
+    await stopped;
+    document.body.removeChild(rec);
+
+    const blob = new Blob(chunks, { type: mimeType });
+    const ext = mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+    if(ext === 'webm'){
+      statusEl.textContent = '이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 저장했어요 (재생 가능한 동영상 파일).';
+    }
+    await saveBlob(blob, `character_card.${ext}`);
+    if(ext === 'mp4'){
+      statusEl.textContent = 'MP4 저장 완료!';
+    }
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = '동영상 생성 중 문제가 발생했어요 (' + (err && err.message ? err.message : err) + ').';
+    if(document.body.contains(rec)) document.body.removeChild(rec);
+  }finally{
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
